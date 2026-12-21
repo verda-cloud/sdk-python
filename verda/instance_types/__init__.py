@@ -1,1 +1,1 @@
-from ._instance_types import InstanceType, InstanceTypesService
+from ._instance_types import InstanceType, InstanceTypesService, LocationPrice

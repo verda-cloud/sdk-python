@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `InferenceClient` has a new `follow_redirects` argument. It is off by default. When it is on, the client follows a redirect only if the target is inside the deployment. The target must have the same scheme, host and port, and a path under `endpoint_base_url` that passes the same rules as `path`. The client follows at most 5 redirects. Any other redirect raises `InferenceClientError`. `AsyncInferenceExecution.status_json()` and `result()` never follow a redirect.
 - When a redirect only adds or removes a trailing slash, the `InferenceClientError` message tells you to change `path`.
 - `InferenceClient.run_sync`, `InferenceClient.run`, `Deployment.run_sync` and `Deployment.run` accept a `params` argument for query string parameters, like the other `InferenceClient` methods.
+- `InstanceType` has a new `location_prices` attribute. It is the list of `LocationPrice` objects that `GET /v1/instance-types` returns: the price per hour and the spot price per hour of the instance type in each location. `InstanceType.price_per_hour` and `InstanceType.spot_price_per_hour` do not change. They are the default price, and a location can have its own.
 
 ### Changed
 

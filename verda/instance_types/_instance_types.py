@@ -23,14 +23,32 @@ INSTANCE_TYPES_ENDPOINT = '/instance-types'
 
 @dataclass_json
 @dataclass
+class LocationPrice:
+    """Instance type price in a location.
+
+    Attributes:
+        location_code: Location code, e.g. 'FIN-01'.
+        price_per_hour: Instance type price per hour in the location.
+        spot_price_per_hour: Instance type spot price per hour in the location.
+    """
+
+    location_code: str
+    price_per_hour: float
+    spot_price_per_hour: float
+
+
+@dataclass_json
+@dataclass
 class InstanceType:
     """Instance type.
 
     Attributes:
         id: Instance type ID.
         instance_type: Instance type, e.g. '8V100.48M'.
-        price_per_hour: Instance type price per hour.
-        spot_price_per_hour: Instance type spot price per hour.
+        price_per_hour: Default instance type price per hour. A location can have its own
+            price, see `location_prices`.
+        spot_price_per_hour: Default instance type spot price per hour. A location can have
+            its own price, see `location_prices`.
         description: Instance type description.
         cpu: Instance type CPU details.
         gpu: Instance type GPU details.
@@ -48,6 +66,8 @@ class InstanceType:
         deploy_warning: Optional deployment warning returned by the API.
         serverless_price: Optional serverless price for the same hardware profile.
         serverless_spot_price: Optional serverless spot price for the same hardware profile.
+        location_prices: Optional instance type prices in each location. A location without
+            its own price has the default price.
     """
 
     id: str
@@ -71,6 +91,7 @@ class InstanceType:
     deploy_warning: str | None = None
     serverless_price: float | None = None
     serverless_spot_price: float | None = None
+    location_prices: list[LocationPrice] | None = None
 
 
 class InstanceTypesService:
@@ -118,6 +139,18 @@ class InstanceTypesService:
                 serverless_spot_price=(
                     float(instance_type['serverless_spot_price'])
                     if instance_type.get('serverless_spot_price') is not None
+                    else None
+                ),
+                location_prices=(
+                    [
+                        LocationPrice(
+                            location_code=location_price['location_code'],
+                            price_per_hour=float(location_price['price_per_hour']),
+                            spot_price_per_hour=float(location_price['spot_price']),
+                        )
+                        for location_price in instance_type['location_prices']
+                    ]
+                    if instance_type.get('location_prices') is not None
                     else None
                 ),
             )
