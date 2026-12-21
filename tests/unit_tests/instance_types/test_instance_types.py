@@ -14,7 +14,7 @@
 
 import responses  # https://github.com/getsentry/responses
 
-from verda.instance_types import InstanceType, InstanceTypesService
+from verda.instance_types import InstanceType, InstanceTypesService, LocationPrice
 
 TYPE_ID = '01cf5dc1-a5d2-4972-ae4e-d429115d055b'
 CPU_DESCRIPTION = '48 CPU 3.5GHz'
@@ -41,6 +41,55 @@ CURRENCY = 'eur'
 MANUFACTURER = 'NVIDIA'
 DISPLAY_NAME = 'NVIDIA Tesla V100'
 SUPPORTED_OS = ['ubuntu-24.04-cuda-12.8-open-docker']
+LOCATION_CODE = 'FIN-03'
+LOCATION_PRICE_PER_HOUR = 5.5
+LOCATION_SPOT_PRICE_PER_HOUR = 2.75
+
+INSTANCE_TYPE_PAYLOAD = {
+    'id': TYPE_ID,
+    'best_for': BEST_FOR,
+    'cpu': {
+        'description': CPU_DESCRIPTION,
+        'number_of_cores': NUMBER_OF_CORES,
+    },
+    'deploy_warning': 'Use updated drivers',
+    'gpu': {
+        'description': GPU_DESCRIPTION,
+        'number_of_gpus': NUMBER_OF_GPUS,
+    },
+    'memory': {
+        'description': MEMORY_DESCRIPTION,
+        'size_in_gigabytes': MEMORY_SIZE,
+    },
+    'gpu_memory': {
+        'description': GPU_MEMORY_DESCRIPTION,
+        'size_in_gigabytes': GPU_MEMORY_SIZE,
+    },
+    'storage': {
+        'description': STORAGE_DESCRIPTION,
+        'size_in_gigabytes': STORAGE_SIZE,
+    },
+    'description': INSTANCE_TYPE_DESCRIPTION,
+    'model': MODEL,
+    'name': NAME,
+    'p2p': P2P,
+    'price_per_hour': '5.00',
+    'spot_price': '2.50',
+    'serverless_price': '1.25',
+    'serverless_spot_price': '0.75',
+    'instance_type': INSTANCE_TYPE,
+    'currency': CURRENCY,
+    'manufacturer': MANUFACTURER,
+    'display_name': DISPLAY_NAME,
+    'supported_os': SUPPORTED_OS,
+    'location_prices': [
+        {
+            'location_code': LOCATION_CODE,
+            'price_per_hour': '5.50',
+            'spot_price': '2.75',
+        }
+    ],
+}
 
 
 @responses.activate
@@ -49,46 +98,7 @@ def test_instance_types(http_client):
     responses.add(
         responses.GET,
         http_client._base_url + '/instance-types?currency=eur',
-        json=[
-            {
-                'id': TYPE_ID,
-                'best_for': BEST_FOR,
-                'cpu': {
-                    'description': CPU_DESCRIPTION,
-                    'number_of_cores': NUMBER_OF_CORES,
-                },
-                'deploy_warning': 'Use updated drivers',
-                'gpu': {
-                    'description': GPU_DESCRIPTION,
-                    'number_of_gpus': NUMBER_OF_GPUS,
-                },
-                'memory': {
-                    'description': MEMORY_DESCRIPTION,
-                    'size_in_gigabytes': MEMORY_SIZE,
-                },
-                'gpu_memory': {
-                    'description': GPU_MEMORY_DESCRIPTION,
-                    'size_in_gigabytes': GPU_MEMORY_SIZE,
-                },
-                'storage': {
-                    'description': STORAGE_DESCRIPTION,
-                    'size_in_gigabytes': STORAGE_SIZE,
-                },
-                'description': INSTANCE_TYPE_DESCRIPTION,
-                'model': MODEL,
-                'name': NAME,
-                'p2p': P2P,
-                'price_per_hour': '5.00',
-                'spot_price': '2.50',
-                'serverless_price': '1.25',
-                'serverless_spot_price': '0.75',
-                'instance_type': INSTANCE_TYPE,
-                'currency': CURRENCY,
-                'manufacturer': MANUFACTURER,
-                'display_name': DISPLAY_NAME,
-                'supported_os': SUPPORTED_OS,
-            }
-        ],
+        json=[INSTANCE_TYPE_PAYLOAD],
         status=200,
     )
 
@@ -118,6 +128,13 @@ def test_instance_types(http_client):
     assert instance_type.deploy_warning == 'Use updated drivers'
     assert instance_type.serverless_price == SERVERLESS_PRICE
     assert instance_type.serverless_spot_price == SERVERLESS_SPOT_PRICE
+    assert instance_type.location_prices == [
+        LocationPrice(
+            location_code=LOCATION_CODE,
+            price_per_hour=LOCATION_PRICE_PER_HOUR,
+            spot_price_per_hour=LOCATION_SPOT_PRICE_PER_HOUR,
+        )
+    ]
     assert isinstance(instance_type.cpu, dict)
     assert isinstance(instance_type.gpu, dict)
     assert isinstance(instance_type.memory, dict)
@@ -132,3 +149,25 @@ def test_instance_types(http_client):
     assert instance_type.memory['size_in_gigabytes'] == MEMORY_SIZE
     assert instance_type.gpu_memory['size_in_gigabytes'] == GPU_MEMORY_SIZE
     assert instance_type.storage['size_in_gigabytes'] == STORAGE_SIZE
+
+
+@responses.activate
+def test_instance_types_without_location_prices(http_client):
+    # arrange - add response mock
+    payload = {
+        key: value for key, value in INSTANCE_TYPE_PAYLOAD.items() if key != 'location_prices'
+    }
+    responses.add(
+        responses.GET,
+        http_client._base_url + '/instance-types?currency=usd',
+        json=[payload],
+        status=200,
+    )
+
+    instance_types_service = InstanceTypesService(http_client)
+
+    # act
+    instance_types = instance_types_service.get()
+
+    # assert
+    assert instance_types[0].location_prices is None
